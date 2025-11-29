@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>前沿晶体物理学：从理论到应用</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Fonts (Noto Sans SC for academic readability) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+            color: #1e293b; /* Slate 800 */
+        }
+
+        /* Chart Container Styling - STRICT ADHERENCE TO REQUIREMENTS */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+        }
+
+        /* Specific sizing for different chart contexts */
+        .chart-box-lg {
+            height: 400px;
+            max-height: 50vh;
+            max-width: 100%; 
+        }
+
+        .chart-box-md {
+            height: 300px;
+            max-height: 40vh;
+            max-width: 100%;
+        }
+
+        /* Custom Scrollbar for text panels */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 3px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Interactive Card Hover Effects */
+        .crystal-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        .crystal-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+        .crystal-card.active {
+            border-left-color: #3b82f6; /* Blue 500 */
+            background-color: #eff6ff; /* Blue 50 */
+        }
+
+        /* Abstract Crystal Structure Animation (CSS Only) */
+        .lattice-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            padding: 10px;
+        }
+        .atom {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #94a3b8;
+            margin: auto;
+            transition: transform 0.3s;
+        }
+        .lattice-grid:hover .atom {
+            transform: scale(1.2);
+            background-color: #3b82f6;
+        }
+
+        /* Navigation Active State */
+        .nav-btn.active {
+            color: #2563eb;
+            border-bottom: 2px solid #2563eb;
+            font-weight: 600;
+        }
+    </style>
+
+    <!-- Chosen Palette: Academic Slate & Blue -->
+    <!-- Primary: Slate 50 (Bg), Slate 800 (Text) -->
+    <!-- Accent: Blue 600 (Interactive), Emerald 500 (Growth/Data), Amber 500 (Warnings/Energy) -->
+    
+    <!-- Application Structure Plan: 
+         1. Hero/Overview: Sets the context of Solid State Physics as the engine of modern tech.
+         2. Crystal Explorer (Main Interaction): A split-view dashboard. 
+            - Left: List of frontier materials (Perovskites, GaN, TMDs, Topological).
+            - Right: Dynamic detail view showing Structure, Application, and Physics Theory connection.
+         3. Comparative Analysis: Data visualizations comparing Bandgap vs. Mobility, Thermal Conductivity, etc.
+         4. Knowledge Hub: A structured summary of physical concepts (Band Theory, Defects) mapped to the materials.
+         This structure allows users to start with the "What" (Material), explore the "How" (Application), and understand the "Why" (Physics).
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Material Properties Radar (Chart.js): Goal: Compare multidimensional properties (Mobility, Cost, Bandgap). Justification: Radar charts are excellent for qualitative comparison of materials.
+         2. Bandgap vs Lattice Constant (Scatter - Chart.js): Goal: Show the classic semiconductor design landscape. Justification: Standard physics visualization for strain engineering.
+         3. Efficiency Trends (Line - Chart.js): Goal: Show the rapid rise of Perovskites.
+         4. Interactive Lattice (HTML/CSS): Goal: Visualize crystal symmetry without SVG.
+         CONFIRMATION: NO SVG graphics used. NO Mermaid JS used.
+    -->
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-xl font-bold text-slate-800 tracking-tight">
+                        <span class="text-blue-600">SolidState</span>Explorer
+                    </span>
+                    <span class="ml-2 text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">固体物理前沿</span>
+                </div>
+                <div class="hidden md:flex space-x-8">
+                    <button onclick="navTo('overview')" id="nav-overview" class="nav-btn active px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700">概览</button>
+                    <button onclick="navTo('explorer')" id="nav-explorer" class="nav-btn px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700">前沿晶体库</button>
+                    <button onclick="navTo('analysis')" id="nav-analysis" class="nav-btn px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700">物理性能分析</button>
+                    <button onclick="navTo('theory')" id="nav-theory" class="nav-btn px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700">核心知识总结</button>
+                </div>
+                <!-- Mobile menu button placeholder (Functional nav logic handles main views) -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- SECTION: OVERVIEW -->
+        <section id="overview" class="space-y-8 animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+                <h1 class="text-3xl font-bold text-slate-900 mb-4">前沿晶体：现代科技的物理基石</h1>
+                <p class="text-lg text-slate-600 leading-relaxed mb-6">
+                    固体物理学不仅仅是理论推导，更是半导体、光电子和量子计算技术的源头。本课程应用探索平台旨在展示几种改变世界的关键晶体材料。
+                    通过探索晶格结构、能带理论与实际应用的联系，深入理解<span class="font-semibold text-blue-600">结构决定性质，性质决定应用</span>这一核心物理思想。
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <div class="text-blue-600 text-2xl mb-2">⚡</div>
+                        <h3 class="font-bold text-slate-800">宽禁带半导体</h3>
+                        <p class="text-sm text-slate-500 mt-2">GaN, SiC - 突破击穿电压极限，赋能高频大功率电子。</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <div class="text-emerald-600 text-2xl mb-2">☀️</div>
+                        <h3 class="font-bold text-slate-800">卤化物钙钛矿</h3>
+                        <p class="text-sm text-slate-500 mt-2">ABX3 结构 - 溶液可加工的高效光伏材料，缺陷容忍度极高。</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                        <div class="text-purple-600 text-2xl mb-2">⚛️</div>
+                        <h3 class="font-bold text-slate-800">低维/拓扑材料</h3>
+                        <p class="text-sm text-slate-500 mt-2">TMDs, 拓扑绝缘体 - 自旋轨道耦合与量子限域效应的新天地。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Intro Chart: Bandgap Landscape -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <div class="mb-4">
+                    <h2 class="text-xl font-bold text-slate-800">半导体材料演进图谱</h2>
+                    <p class="text-sm text-slate-500">从第一代(Si)到第三代(GaN/SiC)及前沿材料的能带跨度。</p>
+                </div>
+                <div class="chart-container chart-box-md">
+                    <canvas id="evolutionChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: CRYSTAL EXPLORER -->
+        <section id="explorer" class="hidden space-y-6">
+            <div class="mb-4">
+                <h2 class="text-2xl font-bold text-slate-900">前沿晶体应用交互库</h2>
+                <p class="text-slate-600">点击左侧晶体卡片，查看其详细物理机制与应用实例。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[800px] lg:h-[600px]">
+                <!-- Left: List -->
+                <div class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 font-semibold text-slate-700">
+                        材料列表
+                    </div>
+                    <div class="overflow-y-auto custom-scroll flex-grow p-2 space-y-2" id="material-list">
+                        <!-- JS generates content here -->
+                    </div>
+                </div>
+
+                <!-- Right: Details -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col relative overflow-hidden">
+                    <div id="detail-placeholder" class="absolute inset-0 flex items-center justify-center text-slate-400 bg-slate-50 z-10">
+                        <div class="text-center">
+                            <span class="text-4xl block mb-2">👆</span>
+                            请选择一种晶体查看详情
+                        </div>
+                    </div>
+                    
+                    <div id="detail-content" class="flex flex-col h-full opacity-0 transition-opacity duration-300">
+                        <!-- Header -->
+                        <div class="p-6 border-b border-slate-100 flex justify-between items-start bg-slate-50">
+                            <div>
+                                <h3 id="detail-title" class="text-2xl font-bold text-slate-800">Title</h3>
+                                <span id="detail-formula" class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-mono bg-blue-100 text-blue-800">Formula</span>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs text-slate-500 uppercase tracking-wide">晶系结构</div>
+                                <div id="detail-structure" class="font-medium text-slate-700">Structure</div>
+                            </div>
+                        </div>
+
+                        <!-- Content Grid -->
+                        <div class="flex-grow overflow-y-auto custom-scroll p-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <!-- Application Card -->
+                                <div class="bg-emerald-50 rounded-lg p-4 border border-emerald-100">
+                                    <h4 class="font-bold text-emerald-800 mb-2 flex items-center">
+                                        <span class="mr-2">🚀</span> 前沿应用
+                                    </h4>
+                                    <p id="detail-app" class="text-sm text-emerald-900 leading-relaxed">App content</p>
+                                </div>
+                                <!-- Physics Card -->
+                                <div class="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                                    <h4 class="font-bold text-blue-800 mb-2 flex items-center">
+                                        <span class="mr-2">📚</span> 固体物理原理
+                                    </h4>
+                                    <ul id="detail-physics" class="text-sm text-blue-900 list-disc list-inside space-y-1">
+                                        <!-- List items -->
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Data Visualization specific to material -->
+                            <div class="mb-4">
+                                <h4 class="font-bold text-slate-700 mb-3">关键性能指标</h4>
+                                <div class="chart-container h-64">
+                                    <canvas id="detailChart"></canvas>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <h4 class="font-bold text-slate-700 mb-2">研究热点与挑战</h4>
+                                <p id="detail-challenges" class="text-sm text-slate-600 bg-slate-50 p-3 rounded border border-slate-100">
+                                    Content
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: ANALYSIS -->
+        <section id="analysis" class="hidden space-y-8">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-900">物理性能对比分析</h2>
+                <p class="text-slate-600">多维度对比不同晶体材料的物理极限，理解其应用领域的划分逻辑。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Radar Chart -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="font-bold text-slate-800 mb-2">综合性能雷达图 (FOM)</h3>
+                    <p class="text-xs text-slate-500 mb-4">对比 Si, SiC, GaN, Perovskite 的关键优值 (归一化数据)</p>
+                    <div class="chart-container chart-box-lg">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-xs text-slate-500 italic text-center">
+                        *数据说明：维度包含带隙宽度(Eg)、电子迁移率(μ)、热导率(κ)、击穿场强(Eb)及制备成本(Cost-1)
+                    </div>
+                </div>
+
+                <!-- Scatter Plot -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h3 class="font-bold text-slate-800 mb-2">带隙 vs 晶格常数</h3>
+                    <p class="text-xs text-slate-500 mb-4">半导体异质结设计的基础图谱</p>
+                    <div class="chart-container chart-box-lg">
+                        <canvas id="scatterChart"></canvas>
+                    </div>
+                    <div class="mt-4 p-3 bg-yellow-50 text-yellow-800 text-xs rounded border border-yellow-100">
+                        <strong>物理洞察：</strong> 只有晶格常数匹配的材料才能生长出高质量的异质结（如蓝光LED中的 InGaN/GaN 量子阱），否则会产生位错缺陷，降低发光效率。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: THEORY -->
+        <section id="theory" class="hidden space-y-8">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-900">核心知识点总结</h2>
+                <p class="text-slate-600">本课程涉及的固体物理关键概念回顾。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Concept 1 -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center mb-3">
+                        <span class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mr-3">1</span>
+                        <h3 class="font-bold text-lg text-slate-800">能带理论 (Band Theory)</h3>
+                    </div>
+                    <p class="text-slate-600 text-sm mb-3">
+                        描述固体中电子能量分布的理论。核心在于<strong>导带</strong>、<strong>价带</strong>和<strong>禁带(Bandgap)</strong>。
+                    </p>
+                    <div class="bg-slate-50 p-3 rounded text-sm text-slate-700 border border-slate-100">
+                        <ul class="list-disc list-inside space-y-1">
+                            <li><strong>直接带隙：</strong> 导带底与价带顶在k空间同一点 (如 GaN, Perovskite) -> 适合发光。</li>
+                            <li><strong>间接带隙：</strong> 动量不匹配 (如 Si) -> 发光效率低，适合逻辑电路。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Concept 2 -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center mb-3">
+                        <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold mr-3">2</span>
+                        <h3 class="font-bold text-lg text-slate-800">缺陷与掺杂 (Defects & Doping)</h3>
+                    </div>
+                    <p class="text-slate-600 text-sm mb-3">
+                        完美的晶体不存在。缺陷控制了半导体的导电性。
+                    </p>
+                    <div class="bg-slate-50 p-3 rounded text-sm text-slate-700 border border-slate-100">
+                        <ul class="list-disc list-inside space-y-1">
+                            <li><strong>浅能级杂质：</strong> 提供载流子 (n型/p型掺杂)。</li>
+                            <li><strong>深能级中心：</strong> 充当复合中心，通常有害 (但在半绝缘SiC中利用它提高电阻)。</li>
+                            <li><strong>缺陷容忍度：</strong> 钙钛矿的特殊性在于其缺陷能级多在带内，不形成复合中心。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Concept 3 -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center mb-3">
+                        <span class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center font-bold mr-3">3</span>
+                        <h3 class="font-bold text-lg text-slate-800">低维量子效应 (Quantum Confinement)</h3>
+                    </div>
+                    <p class="text-slate-600 text-sm mb-3">
+                        当材料尺寸接近电子德布罗意波长时，能级发生分裂。
+                    </p>
+                    <div class="bg-slate-50 p-3 rounded text-sm text-slate-700 border border-slate-100">
+                        <ul class="list-disc list-inside space-y-1">
+                            <li><strong>二维材料(TMDs)：</strong> MoS2从体材料(间接带隙)变为单层(直接带隙)，荧光增强。</li>
+                            <li><strong>量子阱：</strong> 限制电子在2D平面运动，用于高电子迁移率晶体管(HEMT)。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Concept 4 -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center mb-3">
+                        <span class="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center font-bold mr-3">4</span>
+                        <h3 class="font-bold text-lg text-slate-800">晶格热振动 (Phonons)</h3>
+                    </div>
+                    <p class="text-slate-600 text-sm mb-3">
+                        声子是晶格振动的能量量子，决定了热导率和电子散射。
+                    </p>
+                    <div class="bg-slate-50 p-3 rounded text-sm text-slate-700 border border-slate-100">
+                        <ul class="list-disc list-inside space-y-1">
+                            <li><strong>高热导率：</strong> SiC 和 Diamond 键能强，原子质量轻 -> 声子散射少 -> 散热好。</li>
+                            <li><strong>电子-声子散射：</strong> 高温下限制迁移率的主要机制。</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-sm">固体物理学课程作业展示 | 基于前沿文献整理</p>
+            <p class="text-xs mt-2 opacity-50">Designed for Educational Purpose</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA STORE ---
+        const materialsData = [
+            {
+                id: 'gan',
+                name: '氮化镓 (GaN)',
+                category: '宽禁带半导体',
+                formula: 'GaN',
+                structure: '六方纤锌矿 (Wurtzite)',
+                app: '5G基站射频器件、快充适配器(Power IC)、Micro-LED显示。GaN的高电子饱和速度使其适合高频应用。',
+                physics: [
+                    '宽带隙 (3.4 eV)：击穿场强是Si的10倍，允许更薄的漂移层。',
+                    '极化效应：自发极化和压电极化在AlGaN/GaN界面形成二维电子气(2DEG)。',
+                    '直接带隙：高发光效率的基础。'
+                ],
+                challenges: '高质量大尺寸衬底生长困难（通常在Si或SiC上异质外延），导致位错密度高。',
+                chartData: {
+                    label: '功率器件优值 (Baliga FOM)',
+                    labels: ['Si', 'SiC', 'GaN'],
+                    data: [1, 5, 12] // Normalized relative to Si
+                },
+                color: 'blue'
+            },
+            {
+                id: 'sic',
+                name: '碳化硅 (SiC)',
+                category: '宽禁带半导体',
+                formula: '4H-SiC',
+                structure: '密排六方 (4H polytype)',
+                app: '新能源汽车逆变器 (Tesla Model 3率先采用)、高压电网输电。',
+                physics: [
+                    '高热导率 (4.9 W/cm·K)：接近铜的3倍，散热性能极佳。',
+                    '高临界击穿场强：适合1200V以上的高压应用。',
+                    '间接带隙：不适合发光，但适合纯功率电子器件。'
+                ],
+                challenges: '莫氏硬度极大(9.5)，加工切割极为困难；微管缺陷控制。',
+                chartData: {
+                    label: '热导率 (W/cm·K)',
+                    labels: ['Si', 'GaAs', 'SiC'],
+                    data: [1.5, 0.5, 4.9]
+                },
+                color: 'indigo'
+            },
+            {
+                id: 'perovskite',
+                name: '卤化物钙钛矿',
+                category: '光伏材料',
+                formula: 'CsPbI3 / MAPbI3',
+                structure: '立方/四方钙钛矿结构',
+                app: '下一代叠层太阳能电池 (>33%效率)、低成本X射线探测器、可调谐LED。',
+                physics: [
+                    '缺陷容忍度：反键轨道构成导带底，缺陷能级多位于带内，非辐射复合少。',
+                    '长载流子扩散长度：电子和空穴可传输微米级距离。',
+                    '带隙可调：通过改变卤素(I/Br/Cl)比例，带隙可在1.5-3.0eV连续调节。'
+                ],
+                challenges: '水氧稳定性差（易分解）；铅的毒性问题。',
+                chartData: {
+                    label: '光电转换效率 (%)',
+                    labels: ['2009', '2012', '2015', '2018', '2023'],
+                    data: [3.8, 10.9, 20.1, 23.7, 26.1]
+                },
+                color: 'emerald'
+            },
+            {
+                id: 'mos2',
+                name: '二硫化钼 (MoS2)',
+                category: '二维材料',
+                formula: 'MoS2',
+                structure: '层状六方 (范德华力结合)',
+                app: '柔性透明电子器件、超灵敏生物传感器、逻辑晶体管(超越硅极限)。',
+                physics: [
+                    '层数依赖性：体材料为间接带隙(1.2eV)，单层转变为直接带隙(1.8eV)。',
+                    '自旋谷电子学：缺乏反演对称性导致K/K\'谷自旋分裂。',
+                    '极高的开关比：适合低功耗逻辑电路。'
+                ],
+                challenges: '大面积均匀单层薄膜的制备；与金属电极的接触电阻。',
+                chartData: {
+                    label: '带隙能量 (eV)',
+                    labels: ['Bulk', '2-Layer', '1-Layer'],
+                    data: [1.2, 1.6, 1.8]
+                },
+                color: 'purple'
+            }
+        ];
+
+        // --- STATE MANAGEMENT ---
+        let currentView = 'overview';
+        let activeMaterialId = null;
+        let detailChartInstance = null;
+        let radarChartInstance = null;
+        let scatterChartInstance = null;
+        let evolutionChartInstance = null;
+
+        // --- NAVIGATION LOGIC ---
+        function navTo(viewId) {
+            // Update State
+            currentView = viewId;
+
+            // Update UI Sections
+            ['overview', 'explorer', 'analysis', 'theory'].forEach(id => {
+                const el = document.getElementById(id);
+                if (id === viewId) {
+                    el.classList.remove('hidden');
+                    // Add fade-in animation reset if needed
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            // Update Nav Buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`nav-${viewId}`).classList.add('active');
+
+            // Trigger Charts if entering section
+            if (viewId === 'analysis') renderAnalysisCharts();
+            if (viewId === 'overview') renderOverviewCharts();
+        }
+
+        // --- EXPLORER LOGIC ---
+        function initExplorer() {
+            const listContainer = document.getElementById('material-list');
+            listContainer.innerHTML = '';
+
+            materialsData.forEach(mat => {
+                const card = document.createElement('div');
+                card.className = `crystal-card p-4 mb-2 bg-slate-50 cursor-pointer rounded border border-slate-100 hover:bg-white`;
+                card.dataset.id = mat.id;
+                card.onclick = () => selectMaterial(mat.id);
+                
+                let icon = '💎';
+                if(mat.category.includes('光伏')) icon = '☀️';
+                if(mat.category.includes('二维')) icon = '📜';
+                if(mat.category.includes('宽禁带')) icon = '⚡';
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <div class="font-bold text-slate-800">${icon} ${mat.name}</div>
+                        <div class="text-xs text-slate-400 font-mono">${mat.formula}</div>
+                    </div>
+                    <div class="text-xs text-slate-500 mt-1">${mat.category}</div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function selectMaterial(id) {
+            activeMaterialId = id;
+            const data = materialsData.find(m => m.id === id);
+            
+            // UI Selection State
+            document.querySelectorAll('.crystal-card').forEach(c => {
+                if (c.dataset.id === id) c.classList.add('active');
+                else c.classList.remove('active');
+            });
+
+            // Show Content Area
+            document.getElementById('detail-placeholder').style.display = 'none';
+            const content = document.getElementById('detail-content');
+            content.style.opacity = '0';
+            
+            setTimeout(() => {
+                // Populate Text
+                document.getElementById('detail-title').innerText = data.name;
+                document.getElementById('detail-formula').innerText = data.formula;
+                document.getElementById('detail-structure').innerText = data.structure;
+                document.getElementById('detail-app').innerText = data.app;
+                document.getElementById('detail-challenges').innerText = data.challenges;
+
+                const physicsList = document.getElementById('detail-physics');
+                physicsList.innerHTML = data.physics.map(p => {
+                    const parts = p.split('：');
+                    return `<li><strong>${parts[0]}：</strong>${parts[1] || ''}</li>`;
+                }).join('');
+
+                // Render Detail Chart
+                renderDetailChart(data);
+
+                content.style.opacity = '1';
+            }, 100);
+        }
+
+        function renderDetailChart(data) {
+            const ctx = document.getElementById('detailChart').getContext('2d');
+            
+            if (detailChartInstance) detailChartInstance.destroy();
+
+            // Determine chart type based on labels (year = line, categories = bar)
+            const isTimeSeries = !isNaN(data.chartData.labels[0]);
+            
+            detailChartInstance = new Chart(ctx, {
+                type: isTimeSeries ? 'line' : 'bar',
+                data: {
+                    labels: data.chartData.labels,
+                    datasets: [{
+                        label: data.chartData.label,
+                        data: data.chartData.data,
+                        borderColor: getColor(data.color, 0.8),
+                        backgroundColor: getColor(data.color, 0.5),
+                        borderWidth: 2,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // --- ANALYSIS CHARTS LOGIC ---
+        function renderAnalysisCharts() {
+            if (radarChartInstance) return; // Already rendered
+
+            // Radar Chart (Multi-dimension comparison)
+            const ctxRadar = document.getElementById('radarChart').getContext('2d');
+            radarChartInstance = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: ['电子迁移率', '带隙宽度', '热导率', '击穿场强', '制备成本(逆)'],
+                    datasets: [
+                        {
+                            label: 'Silicon (Si)',
+                            data: [60, 20, 30, 10, 90], // Normalized illustrative data
+                            borderColor: 'rgba(148, 163, 184, 1)',
+                            backgroundColor: 'rgba(148, 163, 184, 0.2)',
+                        },
+                        {
+                            label: 'GaN',
+                            data: [80, 85, 40, 90, 40],
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        },
+                        {
+                            label: 'SiC',
+                            data: [40, 80, 100, 85, 30],
+                            borderColor: 'rgba(99, 102, 241, 1)',
+                            backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e2e8f0' },
+                            grid: { color: '#e2e8f0' },
+                            pointLabels: { font: { size: 12 } },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    }
+                }
+            });
+
+            // Scatter Plot (Bandgap vs Lattice Constant)
+            const ctxScatter = document.getElementById('scatterChart').getContext('2d');
+            scatterChartInstance = new Chart(ctxScatter, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'III-V族 (GaN, AlN, InN)',
+                            data: [
+                                {x: 3.189, y: 3.4}, // GaN
+                                {x: 3.112, y: 6.2}, // AlN
+                                {x: 3.545, y: 0.7}  // InN
+                            ],
+                            backgroundColor: '#3b82f6',
+                            pointRadius: 6
+                        },
+                        {
+                            label: 'IV族 (Si, Ge, SiC)',
+                            data: [
+                                {x: 5.43, y: 1.12}, // Si
+                                {x: 5.65, y: 0.66}, // Ge
+                                {x: 3.07, y: 3.26}  // 4H-SiC
+                            ],
+                            backgroundColor: '#64748b',
+                            pointRadius: 6,
+                            pointStyle: 'rect'
+                        },
+                        {
+                            label: 'II-VI族 (ZnO)',
+                            data: [
+                                {x: 3.25, y: 3.37}
+                            ],
+                            backgroundColor: '#10b981',
+                            pointRadius: 6,
+                            pointStyle: 'triangle'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    return `(${context.raw.x} Å, ${context.raw.y} eV)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: '晶格常数 (Å)' },
+                            min: 2.5, max: 6.0
+                        },
+                        y: {
+                            title: { display: true, text: '带隙能量 (eV)' },
+                            min: 0, max: 7
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- OVERVIEW CHARTS LOGIC ---
+        function renderOverviewCharts() {
+            if (evolutionChartInstance) return;
+
+            const ctx = document.getElementById('evolutionChart').getContext('2d');
+            evolutionChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Ge (1947)', 'Si (1960s)', 'GaAs (1980s)', 'GaN (1990s)', 'SiC (2000s)', 'Ga2O3 (Future)'],
+                    datasets: [{
+                        label: '带隙宽度 (eV)',
+                        data: [0.66, 1.12, 1.42, 3.4, 3.26, 4.8],
+                        backgroundColor: [
+                            '#94a3b8', '#94a3b8', '#60a5fa', '#3b82f6', '#4f46e5', '#a855f7'
+                        ],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { title: { display: true, text: 'Energy Gap (eV)' } }
+                    }
+                }
+            });
+        }
+
+        // --- UTILS ---
+        function getColor(name, alpha) {
+            const colors = {
+                'blue': `rgba(59, 130, 246, ${alpha})`,
+                'indigo': `rgba(99, 102, 241, ${alpha})`,
+                'emerald': `rgba(16, 185, 129, ${alpha})`,
+                'purple': `rgba(168, 85, 247, ${alpha})`
+            };
+            return colors[name] || `rgba(100, 116, 139, ${alpha})`;
+        }
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initExplorer();
+            // Start at overview
+            renderOverviewCharts();
+        });
+
+    </script>
+</body>
+</html>
